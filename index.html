@@ -2508,6 +2508,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .fa-duo-key{margin-top:0;flex-wrap:wrap;gap:8px 16px}
 .mb-scroll > .fa-cmp{min-width:900px}
 .mb-swipe-box > svg{width:640px !important;height:auto}
+.fa-plot.mb-wide{display:none}
+.fa-plot.mb-only{display:block}
+.fa-plot .is-row{font-weight:500;paint-order:stroke;stroke:#ffffff;stroke-width:4px}
 /* 問題Q&A */
 .qx-a{margin-left:-20px !important;margin-right:-20px !important;padding-left:20px !important;padding-right:20px !important;border-radius:0}
 .cb-table caption{font-size:14px;line-height:21px}
@@ -6516,12 +6519,45 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   });
   each(".mb-scroll", function (box) { hint(box, "表格可左右滑動 →"); });
   // 標註文字多的剖面圖：手機上保持可讀大小，左右滑動看完整張
-  each(".rw-elevated,svg.fa-layout,#page-case-factory .cz-split > figure > svg", function (figure) {
+  each(".rw-elevated,svg.fa-layout", function (figure) {
     var box = document.createElement("div");
     box.className = "mb-swipe-box";
     figure.parentNode.insertBefore(box, figure);
     box.appendChild(figure);
     hint(box, "圖可左右滑動 →");
+  });
+  // 傳產廠房「實測驗證」兩張圖（2026-12-31 使用者指定不用左右滑動）：
+  // 用電腦版圖裡的同一份座標換算出 350px 寬的手機版，數值不用維護兩份；電腦版仍顯示原圖
+  function redraw(selector, height, moveX, moveY, adjust) {
+    var source = document.querySelector(selector);
+    if (!source) return;
+    var copy = source.cloneNode(true), set = function (el, name, move) { if (el.hasAttribute(name)) el.setAttribute(name, move(parseFloat(el.getAttribute(name))).toFixed(1)); };
+    copy.setAttribute("viewBox", "0 0 350 " + height);
+    copy.classList.add("mb-only"); source.classList.add("mb-wide");
+    Array.prototype.forEach.call(copy.children, function (el) {
+      if (el.hasAttribute("width")) el.setAttribute("width", (moveX(parseFloat(el.getAttribute("width"))) - moveX(0)).toFixed(1));
+      ["x", "x1", "x2"].forEach(function (name) { set(el, name, moveX); });
+      ["y", "y1", "y2"].forEach(function (name) { set(el, name, moveY); });
+      if (el.hasAttribute("points")) el.setAttribute("points", el.getAttribute("points").trim().split(/\s+/).map(function (p) { p = p.split(","); return moveX(+p[0]).toFixed(1) + "," + moveY(+p[1]).toFixed(1); }).join(" "));
+      adjust(el);
+    });
+    source.parentNode.insertBefore(copy, source.nextSibling);
+  }
+  // 加裝前後：測點名稱移到長條上方，長條用滿整個寬度
+  redraw("#fa-ver-panel-0 .fa-plot", 160, function (x) { return 14 + (x - 128) * 322 / 540; }, function (y) { return y * .7 + 2.4; }, function (el) {
+    var y = parseFloat(el.getAttribute("y"));
+    if (el.tagName === "rect") el.setAttribute("height", "14");
+    else if (el.tagName === "line") { el.setAttribute("y1", "4"); el.setAttribute("y2", "138"); }
+    else if (el.classList.contains("is-row")) { el.setAttribute("x", "0"); el.setAttribute("y", y < 80 ? "15" : "85"); }
+    else if (y > 160) el.setAttribute("y", "153");
+    else { el.setAttribute("y", (y + .3).toFixed(1)); }
+  });
+  // 長期監測：曲線縮進畫面寬度，測點名稱留在曲線右端
+  redraw("#fa-ver-panel-1 .fa-plot", 226, function (x) { return 20 + (x - 38) * 284 / 574; }, function (y) { return 8 + (y - 34) * 194 / 282; }, function (el) {
+    if (el.tagName !== "text") return;
+    if (el.classList.contains("is-name")) el.setAttribute("x", "309");
+    else if (el.getAttribute("text-anchor") === "end") el.setAttribute("x", "14");
+    else el.setAttribute("y", "219");
   });
   // 直式色階：準備橫式要用的漸層（由上到下改成由右到左）
   each(".hc-vbar i", function (bar) { bar.style.setProperty("--mb-bar", ((bar.getAttribute("style") || "").match(/linear-gradient\(.*\)/) || [""])[0].replace(/\((?:180deg|to bottom)/, "(270deg")); });
