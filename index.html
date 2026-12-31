@@ -2472,6 +2472,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* 標註很多字的剖面圖：保持可讀大小，左右滑動 */
 .mb-swipe-box{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .mb-swipe-box > *{width:680px !important;max-width:none !important}
+/* 上海商銀「開放空間日照」：三個季節並排成一排比較，色階在下方靠右（2026-12-31 使用者指定縮小） */
+#site #sb-site-panel-1 .pg-ba{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:6px 8px !important}
+#site #sb-site-panel-1 .pg-ba > div,#site #sb-site-panel-1 .pg-tagrow{display:contents !important}
+#site #sb-site-panel-1 .pg-ba img{grid-row:1;margin:0}
+#site #sb-site-panel-1 .pg-ba .rw-shade-tag{grid-row:2;justify-self:start;margin:0}
+#site #sb-site-panel-1 .pg-ba .cx-hlegend{grid-row:3;grid-column:1 / -1 !important;justify-self:end;width:50%;margin:4px 0 0}
+#site #sb-site-panel-1 figure{position:relative}
+#site #sb-site-panel-1 .pg-figfoot{position:absolute;left:0;bottom:0;width:calc(50% - 12px);margin:0}/* 圖說在色階左邊同一列 */
 /* 圖上點位（2026-12-31 使用者指定縮小）：小圓點加細白邊；只在數值後面墊一小塊白底，和圓點分開，不遮住點位周圍 */
 #site .rw-mark{padding:0 3px 0 0;gap:6px;background:linear-gradient(rgba(255,255,255,.88) 0 0) right center/calc(100% - 11px) 100% no-repeat;box-shadow:none;border-radius:2px;font-size:10px;line-height:12px;letter-spacing:-.03em;transform:translate(-4px,-50%)}
 #site .rw-mark i{flex:none;box-sizing:border-box;width:8px;height:8px;border:1.5px solid #ffffff;box-shadow:0 0 0 .5px rgba(18,39,41,.6)}
