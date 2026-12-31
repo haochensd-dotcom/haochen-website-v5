@@ -2048,6 +2048,7 @@ a.tl-pic:hover img{transform:scale(1.12)}
 @media (max-width:760px), (max-height:500px) and (pointer:coarse){
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #site{width:100%}
+.page{overflow-x:clip}/* 小數進位會讓頁面寬 1px，手機上會左右晃動 */
 #site .page > div{width:100% !important}
 .page img,.page video{max-width:100%}
 /* ── 導覽列：選單按鈕在左、LOGO 在右（2026-12-30 使用者指定），點開後由上往下展開 ── */
@@ -2090,6 +2091,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #site [style*="gap: 64px"]{gap:32px !important}
 #site [style*="gap: 56px"],#site [style*="gap: 48px"]{gap:28px !important}
 .mb-br{display:none}
+/* 換行：只在 mobile.js 標出的位置（詞與詞之間、標點後）換行；關掉瀏覽器自動縮短行長，iPhone 與 Android 結果才會一致（2026-12-31） */
+.mb-seg{word-break:keep-all !important;overflow-wrap:anywhere}
+#site#site .page .mb-seg{text-justify:none}
+#page-carbon#page-carbon#page-carbon section[data-lc-target] .mb-seg:is(p,dd){text-align:left}/* 手機行短，兩端對齊會把字距撐開 */
+#site .page .mb-seg:not(h1,h2,h3,h4,.svc-lead,.lc-calc-head p){text-wrap-style:auto !important}
 .mb-wrap{white-space:normal !important}
 /* ── 首頁 ── */
 /* 首屏：影片接在白色頁首下方，高度為完整顯示時的 120%（左右各裁約 8%），標語疊在影片左下角（2026-12-30 使用者指定） */
@@ -2376,6 +2382,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* ── 案例專頁 ── */
 .cs-side{padding:0 !important}
 .rw-stats,.cx-stats,.cx-stats-inline{grid-column:auto !important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr)) !important;gap:16px !important}
+/* 設計建議卡片：手機縮小內距與卡片間距，一行可多放幾個字（2026-12-31） */
+#site .rw-prog{row-gap:12px}
+#site .rw-prog-col{padding:16px;gap:10px}
+#site .rw-prog-col ul{gap:6px}
 /* 分頁按鈕：縮小的圓角按鈕，一排放不下就換到第二排 */
 .oh-tabs{gap:6px}
 .oh-tabs::before{font-size:11px;line-height:16px;margin-right:2px}
@@ -6553,9 +6563,23 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     var walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT), node;
     while ((node = walker.nextNode())) swaps.push([node, node.data, node.data.replace(/ /g, "\u00a0").replace(/(-\d)([、～])/g, "$1\u2060$2\u2060").replace(/-/g, "\u2060-\u2060")]);
   });
+  // 數字範圍（28～32°C、A1–A3、09:00–17:00）與比值不拆開
+  each(".page :is(p,li,td,th,dd,dt,figcaption,span,h2,h3,h4,button,b,strong)", function (el) {
+    if (el.closest("svg,.lc-policy tbody")) return;
+    Array.prototype.forEach.call(el.childNodes, function (node) {
+      if (node.nodeType !== 3) return;
+      var joined = node.data.replace(/([A-Za-z0-9.°%)）])( ?)([–～~\-：])( ?)(?=[A-Za-z0-9.(（])/g, function (all, a, s1, mark, s2, at) {
+        if (mark === "：" && !(/\d/.test(a) && /\d/.test(node.data[at + all.length] || ""))) return all;
+        return a + "\u2060" + (s1 && "\u00a0") + mark + "\u2060" + (s2 && "\u00a0");
+      });
+      joined = joined.replace(/([\u4e00-\u9fff])(?=／)/g, "$1\u2060");   // 「／」不放在行首
+      // 最後只剩兩三個字時，不在前面的標點換行（例：「原因：漏水。」）
+      if (node === el.lastChild) joined = joined.replace(/([，、：；])(?=[\u4e00-\u9fff]{1,3}[。！？]?$)/, "$1\u2060");
+      if (joined !== node.data) swaps.push([node, node.data, joined]);
+    });
+  });
   function swapWords() { swaps.forEach(function (s) { s[0].data = narrow.matches ? s[2] : s[1]; }); }
   swapWords();
-  if (narrow.addEventListener) narrow.addEventListener("change", swapWords);
   // 圖說寫「左…右…」的兩張照片：手機上維持並排
   each(".page figure", function (figure) {
     var caption = figure.querySelector("figcaption");
@@ -6566,6 +6590,148 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     while (box !== figure && !box.contains(images[1])) box = box.parentNode;
     if (box !== figure) box.classList.add("mb-pair");
   });
+  // 換行（2026-12-31）：各家瀏覽器的中文換行規則不同（iPhone 會把「不中斷」拆成「不／中斷」），
+  // 所以在手機寬度自己決定可以換行的位置：只在詞與詞之間、標點之後，且最後一行至少留 4 個字。
+  // 詞庫由「換行詞庫.mjs」從網站內容產生；要新增不可拆的詞，寫在「專業詞彙.txt」。
+  var WORDS = {}, LONGEST = 2;
+  "一併 一個 一倍 一半 一塊 一天 一定 一帶 一年 一座 一條 一棟 一棵 一樣 一次 一步 一氧化碳 一片 一生 一種 一級 一致 一般 一起 一路 一道 一部分 一階 一面 一頁 一項 一點 七個 三個 三分之一 三和 三大 三季 三年 三成 三種 三者 三重 三項 上側 上升 上午 上層 上方 上海 上班族 上限 下午 下層 下方 下沉 下緣 下降 下面 不一定 不中斷 不了 不來 不值得 不再 不分 不利 不到 不動產 不升反降 不去 不受 不合格 不同 不在 不外溢 不多 不大 不定期 不必 不易 不是 不會 不流 不減少 不準 不用 不能 不良 不行 不要 不論是 不變 不讓 不走 不足 不過 不適合 不錯 不鏽鋼 不需 不需要 不高 並在 並於 並由 並與 並非 中位值 中壢 中央 中山 中庭 中心 中斷 中段 中油 中的 中華電信 串接 主幹 主機 主管機關 主結構 主要 主要是 主風向 久留 之一 之前 之後 之間 九大 九成 也不 也不能 也可以 也是 也有 也能 也要 乾式 乾淨 乾燥 了解 事先 事務所 事後 事情 事業 二期 二氧化碳 二輪 互相 互補 五十 五成 五輪 亞熱帶 交叉 交流 交錯 亮度 人們 人員 人工 人數 人行 人行動線 人行空間 人行道 人間 人體 什麼 什麼時候 仍是 仍有 仍然 仍要 代價 代替 代表 代謝 以上 以下 以前 以北 以及 以外 以後 以西 仰賴 休息 休閒 估算 佈線 位居 位於 位置 低層 低於 低碳 低碳建築 低處 住宅 住宿 住宿類 住戶 佐證 佛光山 作品 作業 作為 併入 併為 使用 使用者 使用量 使用類組 來源 來的 來看 來自 例如 依據 依照 侵襲 係數 保存 保持 保有 保水 保溫 保留 保證 保護 修改 修正 修理 修繕 修繕費 修護 倉庫 個月 個案 倍速 候船 候車 候車空間 候選 值得 偏轉 偏高 做好 做法 做起 停在 停滯 停留 停車 停車場 停靠 停靠區 健康 偵測 備品 傳入 傳統 傳達 傷害 傾斜 價值 價格 億元 優先 優化 優惠 優於 儲存 儲蓄 儲藏 充足 先天 先從 先把 先期 先用 先看 光環境 光線 光纖 光量 入口 入夜後 入風口 內外 內容 內政部 全區 全台 全國 全年 全數 全流程 全生命週期 全部 全開 全面 全面須達 兩個 兩倍 兩側 兩大類 兩季 兩段 兩種 兩翼 兩者 兩邊 兩面 兩項 八成 公信力 公克 公共 公升 公司 公告 公噸 公園 公尺 公式 公所 公文 公斤 公有 公里 公頃 六大 六成 六處 六項 共同 共有 共生 共用 共計 其中 其他 其它 其實是 其次 其次是 其餘 具備 具有 典型 典禮 典藏 兼有 兼顧 再來 再依 再借 再利用 再回到 再次 再生 再看 冬天 冬季 冬至 冷凍 冷氣 冷熱 冷風 出來 出去 出廠 出挑 出現 出發 出租 出風 出風口 分別 分區 分工 分布 分成 分數 分析 分為 分級 分解 分辨 分離 分類 切成 切換 列入 列出來 列表 初期 初步 判定 判斷 利用 到了 到處都 到達 制度 刺眼 則是 則要 前室 前往 前後 前排 前提 前期 前瞻 前面 剖面 剖面圖 創新 劃分 劃分為 劇烈 力量 功率 加上 加入 加大 加強 加算 加總 加裝 加速 動力 動工 動態 動畫 勘查 勘驗 勞動 勞工 包含 包圍 包括 北側 北北東風 北區 北向 北市 北朝 北東 北海 北風 區公所 區分 區域 區塊 升起 升降 升高 半戶外 協助 南側 南北 南北向 南向 南港 南港區 南面 南風 南館 博物館 危害 危險 即使 即可 即時 即為 卵石 原則 原因 原型 原始 原料 原有 原本 原貌 原點 去向 參數 參考 參考值 又是 又有 及早 反光 反射 反射率 反映 反覆 取代 取得 取決於 受到 受理 受阻 受限 另外 另有 另行 只好 只是 只有 只用 只看 只能 只要 只靠 只顧 召開 可以 可在 可用 可能 可能會 可行性 可見光 可視 台中 台北 台北市 台南 台南市 台灣 右上 右下 右方 各區 各季 各層 各有 各樓層 各省 各種 各縣市 各自 各項 合作 合格 合理 合計 合適 吊裝 同一 同上 同時 同樣 同步 同類 向上 向下 向前 向外 向斜 向量 吸了 吸收 吸熱 吹來 吹出 吹出角度 吹到 吹風 吻合 呈現 告訴 周圍 周邊 呼出 和樹 和風 咳嗽 品質 哪一種 哪些 哪裡 商業 商業類 商銀 問題 啟動 啟用 喬木 單一 單位 單元 單層 單獨 單純 嘉義 嘉義市 器具 噪音 噴出 噴霧 嚴謹 四個 四分之三 四周 四大 四季 四層樓 四成 四捨五入 四處 四面 四項 回來 回到 回家 回應 回收 回歸 回生 回答 回覆 回頭 回風 因地制宜 因子 因應 因此 因為 因素 固定 固碳 國家公園 國立 國際 圍住 圍牆 園區 園道 圖像 圖書館 圖案 圖為 圖片 圖說 團隊 土壤 土方 在一起 在內 在於 在此 地上 地下 地下室 地址 地坪 地形 地方 地板 地球 地表 地面 地點 均勻 垂直 垃圾 埋設 城市 城東 城鄉 執照 執行 執行長 基地 基本 基準 基準案 基礎 報價 場所 塑膠 塔內 塔樓 塗料 填土 增加 增建 增植 增設 墾丁 壓力 夏天 夏季 夏至 外側 外圍 外殼 外氣 外牆 外界 外遮陽 外露 外面 多位 多功能 多半 多大 多少 多年 多數 多樣性 多留 多項 多餘 夜間 夠不夠 夥伴 大修 大型 大多 大學 大客車 大家 大小 大屋頂 大幅 大幅度 大廳 大於 大會 大概有 大樓 大片 大越 大部分 大量 天井 天候 天堂 天柱 天氣 天窗 天花 太強 太陽 太陽光 太陽光電 太陽能 太陽能板 失去 夾著 好嗎 好的 好處 如何 如果 姓名 委託 存在 季節 季風 學者 學過 守住 守護 安全 安居 安排 安靜 完全 完工 完成 完整 官方 定案 宜人 宜蘭 宜蘭縣 客觀 客車 室內 室內外 室內環境 室內空氣品質 室外 家具 容易 容積 容量 宿舍 密度 密植 密葉 密集 實務 實地 實施 實測 實現 實績 實質 實踐 實際 審查 審議 寬度 封閉 射得 專任 專家 專案 專業 專長 對應 對比 對流 對照 對症下藥 對稱 對角 對象 導入 導向 導流 導覽 小型 小時 少了 尖峰 尚未 就不 就應 就把 就是 就會 就算 就要 就近 尺寸 尺度 局部 屋簷 屋簷下 屋脊 屋頂 屏障 屏風 展期 展示 展覽館 展開 層壓 層層 層樓 屬於 山脈 島內 工作 工具 工務 工地 工廠 工法 工程 工藝 左側 左右 差別 差異 已經 帶來 帶往 帶有 帶走 帶進 帷幕 常常 常用 常見 幫助 幫忙 干擾 平台 平均 平均值 平屋 平常 平方公尺 平日 平行 平衡 平靜 平面 平面圖 年份 年內 年後 年版 年表 幾乎 幾何 幾小時 幾種 幾點 床尾 床頭 底下 底層 底部 座位 座標 廁所 廊道 廚房 廠房 廢棄 廢棄物 廢氣 廣場 廣播 廳舍 延伸 延壽 延續 建屋 建成 建材 建物 建立 建築 建築師 建築物 建築能效 建築能效評估 建築設計 建設 建議 建造 引入 引導 引用 引進 弧形 弱電 強制 強勁 強化 強度 強風 彙整 形式 形成 形狀 彰化 彰化縣 影像 影片 影響 彼此 往上 往上走 往下 往外 往往 很低 很多 很大 很難 後測 後續 得來 得分 得到 從前 從而 循序 循環 微型 微熱 微風 必要 必須 快被 快速 怎麼 性能 性質 恢復 恩典 悶熱 情境 情形 情況 想法 愈好 意義 意見 意願 感到 感受 感受到 感染 感染控制 感覺 慢慢 應在 應用 應該 應變 成功 成員 成效 成本 成果 成為 成立 成績 成體 我們 我國 戶外 房子 房間 所以 所在地 所屬 所有 所需 手冊 手機 手段 手法 手稿 才是 才會 才有 才能 扎實 打算 打轉 打造 打開 找出 找到 承受 技術 把握 投入 投資 抗壓 抬高 抵掉 抽風 拆卸 拆解 拆開來 拆除 拉上 拉力 拉長 拉開 拍攝 拍照 拓寬 拖曳 拿到 持續 指定 指引 指數 指標 按鈕 挑戰 振興 掌握 排出 排得 排放 排放量 排氣 排熱 排版 排除 掠過 採光 採用 採納 採購 探勘 探索 接收 接觸 接近 控制 推估 推力 推動 提供 提出 提升 提升到 提醒 提高 揚塵 揚水 換成 換氣 換用 換算 揭露 搭配 摘自 播放 擋下 擋住 擋掉 擋板 擋風 操作 擔任 據此 擬定 擴充 擴建 擴散 支應 支持 收取 收斂 收費 改以 改動 改善 改為 改用 改由 改變 放在 放進 政府 政策 效果 效率 效益 效能 教堂 教室 教授 教育 敞開 散去 散熱 散開 整修 整備 整合 整天 整排 整棟 整段 整片 整理 整體 數值 數字 數據 數量 文件 文化 文教 斜面 新到 新北 新建 新植 新港東 新版 新臺幣 新鮮 方位 方便 方向 方式 方案 方正 方法 方面 施工 施行 旁邊 旅客 旅遊 旋轉 既有 日光 日夜 日射 日常 日常節能 日後 日曬 日期 日照 日照時間 日間 旺宏館 昊辰 明亮 明暗 明確 明顯 春季 春秋 是不是 是否 是在 是用 是能 時候 時光 時刻 時機 時段 時程 時間 晚上 景觀 智宏 智慧 智慧型 暢通 暫停 曝曬 曝露 曬到 曬太陽 曲面 更加 更多 更大 更換 更新 更有 更要 書架 書架區 書面 替換 最主要 最低 最多 最大 最大值 最好 最強 最後 最新 最有 最終 最適合 最難 最高 會不會 會同 會議室 會變 月份 月光 有三 有些 有什麼 有什麼不同 有利 有利於 有助於 有害 有感 有效 有沒有 有關 有限 有限公司 服務 望向 朝北 朝南 朝向 期滿 期盼 期間 期限 木材 木梁 木構造 木質 未經 未設 本案 本質 本身 本體 材料 材積 東側 東北 東北季風 東南 東南東 東海 東西 東風 林口 枝葉 架設 柏油路 查核 查看 校正 核對 核心 核發 核算 格子 格子樑 格柵 桃園 桃紅色 案件 案例 條件 條件下 森永 植栽 植物 植穴 植草 業主 業務 概念 概括 構件 構想 構造 樂器 樓層 樓板 樓梯 樓窗 標準 標準化 標示 標章 模型 模擬 模組 模組化 樹冠 樹木 樹林 樹種 樹蔭 樹蔭下 橘紅色 橘色 機會 機械 機構 機率 機能 機車 機電 橫軸 檢查 檢測 檢疫 檢視 檢討 檢驗 櫃子 欄位 正在 正好 正式 此為 步行 步道 歷史 歷年 死角 每一 每一個 每公斤 每天 每小時 每年 每秒 每項 比例 比對 比較 民權東路 民眾 民間 氣候 氣口 氣壓 氣流 氣溫 氣象 氣象站 氣體 水冷 水冷扇 水域 水平 水氣 水泥 水泵 水資源 水體 永清 永磁 永續 永續設計 汙染 汙染物 汙水 汰換 決定 決策 汽車 沒有 沒辦法 沙巴 河谷 油煙 沿河 沿海地區 沿著 沿街 法規 注意 活動 活化 流入 流出 流動 流動的 流向 流程 流線 流通 流過 流風 流體力學 浮力 浮力通風 海岸 海陸 海陸風 海面 海風 消失 消耗 消耗量 消防 涵義 涼爽 淨零 深入 深出挑 深化 深受 深度 深紅色 深色 深藍 深處 混凝土 混合 淹水 淺綠色 淺色 淺藍 淺藍色 清晰 清楚 清水 清除 減少 減弱 減碳 減碳率 減碳量 減緩 減輕 減量 渡輪 渦流 測站 測點 準備 準確 溫室 溫度 溫熱 滑鼠 滯洪池 滯留 滴水 滿意 漏水 演講 潔淨 潛力 潛能 澆灌 澎湖 澎湖縣 濃度 濕度 濕度計 濕氣 濕熱 濱江 灌入 灌木 火化 火警 灰色 炎熱 為主 為什麼 為佳 為例 為輔 為鄰 烈日 無形 無效 無法 無風 然而 煙霧 照到 照度 照得到 照明 照片 照看 照護 熄滅 熱傳透 熱像儀 熱危害 熱帶 熱氣 熱水 熱水器 熱源 熱環境 熱舒適 熱舒適度 熱輻射 熱量 熱點 燃料 燈具 營建 營造 營造廠 營運 營運碳 爭取 牆壁 牆面 物理 特優 特別 特定 特殊 特色 牽動 牽涉 犧牲 狀態 狀況 狹長 獎勵 獨立 獲得 獲獎 玉成 玻璃 現代 現在 現在地 現場 現實 現況 理論 環保 環保局 環境 環流 瓦片 瓦窯 甚遠 生命 生命週期 生態 生態滯洪池 生效 生物 生理 生產 生長 產品 產生 產生器 用來 用得到 用於 用水 用途 用量 用電 田中 田寮 田徑場 田野 申請 留住 留在 留意 留給 留高 略有 略為 略高於 畫布 畫面 異味 異常 當作 當地 當天 當年 當時 當量 疏植 病室 病床 病患 病房 病毒 發包 發展 發揮 發熱 發現 發生 發電 發電廠 發電機 發電量 發霉 白天 白沙 白色 百分點 百葉 百葉窗 的是 皮層 盆地 盛行 盛行風 盛行風向 盡快 監測 監視 目前 目標 目的 直到 直射 直接 相信 相去甚遠 相同 相對濕度 相差 相應 相比 相當 相當於 相近 相通 相連 省下 省電 看不 看不見 看出 看到 看得 看得到 看看 看見 真實 真實性 真正 真的 眩光 知識 知道 矩陣 矮牆 石子 石板 砂漿 研擬 研析 研發 研究 研究員 研究室 研究所 硬質 硬鋪面 碎石 碩士 碰到 碳排 碳排放 碳足跡 確保 確定 確立 確認 磁磚 磚牆 磚瓦 磨石 示意 社會 秋分 秋季 科學 科工館 科技 移動 移植 移除 稀疏 稀釋 種植 種樹 稻田 穩定 空品 空地 空心磚 空氣 空氣品質 空調 空調出風 空調耗能 空調設備 空間 空隙 穿著 穿過 突然 窗外 窗戶 窗框 窗簾 立面 立面圖 站在 章則 竣工 競圖 競圖階段 符合 第一 第三 第二 等候 等效 等於 等級 答案 策略 算出 算法 管制 管理 管理處 管線 管路 箭頭 節水 節省 節能 範例 範圍 範疇 簡化 簡單 簡單說 粉刷 粉紅色 粒子 粒徑 粗糙 精密 精準 系統 系統的 紀錄 約五成 約為 紅外線 紅磚 紅色 紅點 納入 紫外線 累積 累計 細部 終結 組合 組成 組織 組長 結合 結果 結構 結露 絕對 給排水 經典 經得起 經歷 經理 經費 經過 經驗 綜合 綠化 綠地 綠帶 綠建材 綠建築 綠波國際 綠色 綠覆 維持 維護 網址 網站 網膜 網路 網頁 緊急 緊貼 緊鄰 線上 線條 緣由 緩衝 縮圖 縮小 縮放 縱深 縱貫 縱軸 總共 總行 總部 總量 總額 繳交 繳費 繳費單 繼續 缺少 羅東 美學 老人 老屋 老舊 考慮 考量 而且 而是 而言 耐磨 耗用 耗能 耗電 聚會 聯合 聯盟 聯絡 聯繫 聲學 聲環境 股份 背後 背景 背風 背風側 背風處 背風面 能不能 能力 能否 能夠 能效 能源 能率 能量 脫開 臨街 臨街面 自主 自來水 自動 自己 自我 自然 自然光 自然採光 自然通風 自用 自身 臺中 臺北市 臺南市 與否 興建 舉辦 舊到 舊建築 舒服 舒適 舒適度 良好 花台 花圃 花錢 芳苑 若與 若要 英國 草地 草坡 草坪 草皮 萬元 萬華區 落在 落地窗 落實 落差 落成 著力點 著手 蒸散 蓄熱 蓄積 藍色 藏書 藝術 蘊含 蘊含碳 虎尾 處於 處理 處置 虛線 融合 螢幕 行人 行動 行政 街屋 街廓 街道 衛浴 衝到 衣著 表揚 表格 表演 表現 表面 被動式 補助 補救 補正 補足 裝修 裝在 裝置 製作 製程 製造 製造業者 複測 複雜度 西側 西北 西北角 西區 西南 西南風 西向 西寧南路 西曬 西邊 西風 要有 要求 要注意 覆蓋 規則 規劃 規定 規律 規格 規模 規範 規費 視窗 視線 視覺 視角 視野 親水 覺得 觀察 觀測 角度 角落 解析 解決 訂出 訂好 計畫 計算 計算書 訊息 討論 記住 記錄 設備 設定 設於 設施 設有 設置 設計 設計師 設限 許多 診斷 評估 評估手冊 評分 評定 評定書 試算 該處 詳細 認可 認定 認證 誤差 說明 課題 調光 調整 調查 調節 諮詢 證券 證明 證書 警報 變動 變化 變大 變小 變更 變為 變輕 變頻 負壓 負荷 負責 負責人 財團法人 貢獻 貫穿 買賣 費用 貼近 資料 資訊 走向 走廊 走道 起伏 起來 超低 超過 越低 越多越好 越好 越能 越過 越高 足跡 距離 跟著 路徑 路線 路面 躺在 車輛 車道 軌跡 軟體 較低 較大 較好 較小 較高 輔助 輕隔間 輸入 輻射 轉乘 轉化 轉向 轉成 轉為 轉角 轉運 轉運站 辦公 辦公區 辦公室 辦公廳 辦法 辦理 農業 農田水利 迎面 迎風 迎風側 迎風面 近四成 迴旋 迴響 追蹤 退縮 送出 送風 透光 透光率 透明 透水 透過 逐一 逐時 逐步 逐項 這一 這些 這個 這塊 這是 這時 這次 這種 這裡 這類 通信 通則 通勤 通常 通過 通過公文 通道 通風 速度 造價 造型 造成 連結 連續 週期 進一步 進不來 進不到 進來 進入 進出 進展 進氣 進而 進行 進風 遊客 遊戲 運動 運輸 運轉 過了 過半 過去 過多 過密 過往 過熱 過程 過量 道路 達到 適中 適合 適度 適用 適用於 適當 適當的 遮蔭 遮蔽 遮陰 遮陽 遮陽板 選定 選擇 選用 避免 避開 還原 還可以 還在 還是 還有 還沒 還沒有 還能 還要 邊界 那麼 邦人 部位 部分 部署 部門 都不 都可以 都在 都市 都市設計 都是 都會 都有 都能 都要 鄰近 配置 醫療 醫護 醫院 釋放 重建 重新 重現 重複 重要 重視 重設 重量 重點 量化 量測 量的 量體 釐清 金屬 金融 金額 針對 銀行 鋪設 鋪面 鋼構 鋼筋混凝土 鋼骨 錯落 錯開 鎮公所 鐵皮 鐵窗 鐵路 鑽石 長大 長時間 長期 長條 長達 門戶 門檻 門禁 門窗 門縫 開口 開啟 開始 開展 開採 開放 開放式 開燈 開發 開窗 開著 開關 開闢 閒置 間接 間距 閱覽 閱覽區 閱讀 閱讀區 闊葉樹 關係 關心 關於 關起來 關鍵 關門 關閉 防止 防災 防疫 防眩 防眩光 阻擋 阻斷 阻礙 阻隔 附加 附屬 附近 降低 降到 降溫 降為 降至 限制 除了 陰影 陸風 陽光 陽台 階段 隔壁 隔熱 隔牆 隔間 隔離病房 隔音 障礙 集中 集合 集成 集會 雖然 雙層 雙層屋頂 雙曲面 雙軌 離島 難以 雨水 雨遮 雲林 零碎 電力 電梯 電熱 電腦 電話 需求 需要 霧峰 露台 青年 靜壓 非公 靠窗 靠窗區 面向 面對 面牆 面積 頂樓 頂部 項目 順利 順平 順序 順應 順著 須依 須申請 預留 預算 領到 領域 頻率 額度 顏色 類似 類別 類型 顧到 顧問 顧好 顯像 顯示 風力 風口 風向 風場 風壓 風廊 風扇 風環境 風花 風速 風速計 風道 風量 風險 飄向 飛沫 養成 餘裕 館藏 首屆 首座 首要 馬來西亞 馬路 馬達 騎樓 驅動 驗證 驛站 骨架 體感 體感溫度 體會 體育 高低 高出 高塔 高壓 高層 高度 高強度 高效 高於 高樓 高溫 高處 高鐵 高雄 高雄市 黃色 黃金 黑色 點亮 齊備".split(" ").forEach(function (w) { WORDS[w] = 1; LONGEST = Math.max(LONGEST, w.length); });
+  var CJK = /[\u4e00-\u9fff]/, OPEN = /[「『（《〈【]/, CLOSE = /[，。、；：！？）」』》〉】／｜～…]/;
+  var FRONT = "不未無可各每該此本第約近更最較愈越很太所非兩三一與和或及並而以從由在對將把被讓使若當於", BACK = "的了著過嗎呢們性化度率值量區層側後前時內外上下中裡處級件棟樓座者型式類頁圖表物面口牆板窗等案年月日";
+  function isFront(word) { return word.length < 3 && word.split("").every(function (c) { return FRONT.indexOf(c) >= 0; }); }   // 包含「並與」「以及」
+  // 把一串中文切成詞：取詞數最少的切法
+  function cut(run) {
+    var n = run.length, cost = [0], from = [0], i, size, word, c;
+    for (i = 1; i <= n; i++) {
+      cost[i] = cost[i - 1] + 1.3; from[i] = i - 1;
+      for (size = 2; size <= LONGEST && size <= i; size++) {
+        word = run.slice(i - size, i);
+        if (WORDS[word] === 1 && (c = cost[i - size] + 1 - size * size * .002) < cost[i]) { cost[i] = c; from[i] = i - size; }
+      }
+    }
+    var parts = [], end = n;
+    while (end > 0) { parts.unshift(run.slice(from[end], end)); end = from[end]; }
+    // 「的、後、區」跟著前面的詞；「不、約、每」與連接詞「與、並、以」跟著後面的詞（行尾不留「與」）
+    for (i = parts.length - 1; i > 0; i--) {
+      var joined = parts[i - 1].length + parts[i].length;
+      if (joined <= 6 && (parts[i].length === 1 && BACK.indexOf(parts[i]) >= 0 || isFront(parts[i - 1]))) parts.splice(i - 1, 2, parts[i - 1] + parts[i]);
+    }
+    return parts;
+  }
+  function breakPoints(text) {
+    var spots = [], i = 0, at;
+    while (i < text.length) {
+      if (CJK.test(text[i])) {
+        var start = i; while (i < text.length && CJK.test(text[i])) i++;
+        at = start; cut(text.slice(start, i)).forEach(function (part) { if (at > start) spots.push(at); at += part.length; });
+      } else i++;
+      if (i >= text.length) break;
+      var before = text[i - 1], after = text[i];
+      if (/[\s\u2060]/.test(before) || /[\s\u2060]/.test(after) || CLOSE.test(after)) continue;
+      if (CLOSE.test(before) || OPEN.test(after) || CJK.test(before) && /[A-Za-z]/.test(after) || /[A-Za-z]/.test(before) && CJK.test(after)) spots.push(i);
+    }
+    // 短的括號內容不拆
+    var keep = [], m, short = /[「『（《〈][^「『（《〈」』）》〉]{1,6}[」』）》〉]/g;
+    while ((m = short.exec(text))) keep.push([m.index, m.index + m[0].length]);
+    return spots.filter(function (s) {
+      return (text.slice(s).match(/[\u4e00-\u9fffA-Za-z0-9]/g) || []).length >= 4 && !keep.some(function (k) { return s > k[0] && s < k[1]; });
+    });
+  }
+  var saved = [];
+  function inline(el) { return /^(inline|contents)$/.test(getComputedStyle(el).display); }
+  function texts(block, list) {
+    Array.prototype.forEach.call(block.childNodes, function (node) {
+      if (node.nodeType === 3) list.push(node);
+      else if (node.nodeType === 1 && node.tagName === "BR") list.push(null);
+      else if (node.nodeType === 1 && node.tagName !== "WBR" && inline(node)) texts(node, list);
+      else if (node.nodeType === 1 && node.tagName !== "WBR") list.push(null);
+    });
+    return list;
+  }
+  function splitGroup(nodes) {
+    var text = nodes.map(function (n) { return n.data; }).join("");
+    if (!CJK.test(text)) return false;
+    // 數字和單位、「約」和數字之間的空格不換行
+    var glued = text.replace(/(^|[^A-Za-z\d.,])([\d.,]+[+%]?) (?=[\u4e00-\u9fffA-Za-z%°])/g, "$1$2\u00a0").replace(/([約第近達僅共每離高寬深至到前後的]) (?=\d)/g, "$1\u00a0");
+    var spots = breakPoints(glued), at = 0;
+    nodes.forEach(function (node) {
+      var from = at, size = node.data.length; at += size;
+      saved.push([node, node.data]);
+      if (node.data !== glued.substr(from, size)) node.data = glued.substr(from, size);
+      spots.filter(function (s) { return s > from && s <= from + size; }).reverse().forEach(function (s) {
+        var mark = document.createElement("wbr"); mark.className = "mb-wb";
+        node.parentNode.insertBefore(mark, s - from < node.data.length ? node.splitText(s - from) : node.nextSibling);
+      });
+    });
+    return true;
+  }
+  function segment(root) {
+    var blocks = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), node, el;
+    while ((node = walker.nextNode())) {
+      if (!CJK.test(node.data)) continue;
+      el = node.parentElement;
+      if (el.closest("script,style,svg,textarea,select")) continue;
+      while (el !== root && inline(el)) el = el.parentElement;
+      if (blocks.indexOf(el) < 0 && !el.classList.contains("mb-seg")) blocks.push(el);
+    }
+    // 先量完所有區塊再一次修改；邊改邊量會讓瀏覽器反覆重算，手機會變慢
+    var jobs = blocks.map(function (block) {
+      return /flex|grid/.test(getComputedStyle(block).display) ? { flex: block } : { block: block, list: texts(block, []).concat(null) };
+    });
+    jobs.forEach(function (job) {
+      if (job.flex) {
+        // 彈性排版的按鈕、標籤：先把文字包一層，否則換行標記會被當成另一個格子
+        Array.prototype.slice.call(job.flex.childNodes).forEach(function (n) {
+          if (n.nodeType !== 3 || !CJK.test(n.data) || n.data.trim().length < 6) return;
+          var box = document.createElement("span");
+          box.className = "mb-in"; job.flex.insertBefore(box, n); box.appendChild(n);
+          if (splitGroup([n])) box.classList.add("mb-seg");
+        });
+        return;
+      }
+      var group = [], done = false;
+      job.list.forEach(function (n) { if (n) group.push(n); else { if (group.length) done = splitGroup(group) || done; group = []; } });
+      if (done) job.block.classList.add("mb-seg");
+    });
+  }
+  function restore() {
+    each("wbr.mb-wb", function (mark) { mark.remove(); });
+    each(".mb-seg", function (block) { block.normalize(); block.classList.remove("mb-seg"); });
+    each(".mb-in", function (box) { while (box.firstChild) box.parentNode.insertBefore(box.firstChild, box); box.remove(); });
+    saved.forEach(function (s) { if (s[0].data.length === s[1].length) s[0].data = s[1]; });
+    saved = [];
+  }
+  // 程式更換文字後（例如切換說明），新的文字也要重新標上換行位置
+  var watcher = new MutationObserver(function (records) {
+    if (!narrow.matches) return;
+    var roots = [];
+    records.forEach(function (r) {
+      var block = r.target.nodeType === 1 && r.target.closest(".mb-seg");
+      if (block && roots.indexOf(block) < 0 && !block.querySelector("wbr.mb-wb")) roots.push(block);
+    });
+    roots.forEach(function (block) { block.classList.remove("mb-seg"); segment(block); });
+    watcher.takeRecords();
+  });
+  var pages = Array.prototype.slice.call(document.querySelectorAll(".page"));
+  // 先處理正在看的那一頁，其他頁稍後一頁一頁處理，不拖慢開啟速度
+  var waiting = [], timer = 0;
+  function prepare(page) {
+    var at = waiting.indexOf(page);
+    if (at < 0) return;
+    waiting.splice(at, 1); segment(page);
+    watcher.observe(page, { childList: true, subtree: true });
+  }
+  function current() { return pages.filter(function (p) { return !p.hidden; })[0]; }
+  function next() { if (waiting.length) { prepare(waiting[0]); timer = setTimeout(next, 40); } }
+  function layout() {
+    clearTimeout(timer); watcher.disconnect(); waiting = [];
+    restore(); swapWords();
+    if (!narrow.matches) return;
+    waiting = pages.slice();
+    prepare(current()); timer = setTimeout(next, 300);
+  }
+  layout();
+  window.addEventListener("hashchange", function () { prepare(current()); });
+  if (narrow.addEventListener) narrow.addEventListener("change", layout);
 })();
 </script>
 <script>
