@@ -2480,6 +2480,55 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #site #sb-site-panel-1 .pg-ba .cx-hlegend{grid-row:3;grid-column:1 / -1 !important;justify-self:end;width:50%;margin:4px 0 0}
 #site #sb-site-panel-1 figure{position:relative}
 #site #sb-site-panel-1 .pg-figfoot{position:absolute;left:0;bottom:0;width:calc(50% - 12px);margin:0}/* 圖說在色階左邊同一列 */
+/* ── 專頁圖片縮小（2026-12-31 使用者指定）：成對的圖並排、照片配文字左右排、單張方形大圖縮到八成 ── */
+/* 成對比較（標籤在圖下、色階在右圖下方）：上海商銀、科工館、傳產廠房剖面 */
+#site :is(#sb-site-panel-0,[id^="sb-wind-panel"],[id^="ng-design-panel"],#fa-fan-panel-3) .pg-ba{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important}
+:is(#sb-site-panel-0,[id^="sb-wind-panel"],[id^="ng-design-panel"],#fa-fan-panel-3) .pg-tagrow{gap:4px 8px !important}
+:is(#sb-site-panel-0,[id^="sb-wind-panel"],[id^="ng-design-panel"],#fa-fan-panel-3) .pg-tagrow .cx-hlegend{width:100%;min-width:0}
+#fa-fan-panel-3 .pg-ba + .pg-ba{margin-top:12px}
+#site#site#site [id^="ng-design-panel"] .pg-ba{column-gap:16px !important}/* 左右各有色階，數字不要相連 */
+/* 科工館熱像：照片與熱像並排在左，文字在右 */
+#site .hw-trio figure:has(> .ng-duo){display:grid;grid-template-columns:62% minmax(0,1fr);grid-template-rows:auto 1fr;gap:2px 12px;align-items:start}
+#site .hw-trio figure > .ng-duo{grid-row:1 / span 2;gap:6px;margin:0}
+#site .hw-trio:has(.ng-duo){row-gap:12px}
+/* 上海商銀：圖說放在左圖下方、與色階同一列 */
+:is(#sb-site-panel-0,[id^="sb-wind-panel"]) figure{position:relative}
+#site :is(#sb-site-panel-0,[id^="sb-wind-panel"]) .pg-figfoot{position:absolute;left:0;bottom:0;width:calc(50% - 8px);margin:0}
+/* 改善前→改善後：兩張並排，中間小箭頭 */
+#site :is([id^="sc-photo-panel"],#page-case-luce) .rw-shade-pair{grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr) !important;column-gap:5px;row-gap:10px}
+#site :is([id^="sc-photo-panel"],#page-case-luce) .rw-shade-pair > .rw-shade-arrow{transform:none;width:22px;height:22px;margin:0 0 44px !important;font-size:11px;line-height:22px;align-self:center}
+#site :is([id^="sc-photo-panel"],#page-case-luce) .rw-shade-card figcaption{flex-direction:column;align-items:flex-start;gap:4px}
+#site #page-case-luce .rw-shade-pair > .hc-vbar{grid-column:1 / -1 !important}
+/* QurE：咳嗽兩段影片並排；三種換氣方式兩張一排，色階補在右下 */
+#site .rw-shade-pair.qr-video-pair{grid-template-columns:repeat(2,minmax(0,1fr)) !important;column-gap:8px}
+.qr-video-pair .rw-shade-card figcaption{flex-direction:column;align-items:stretch;gap:4px}
+.qr-video-pair .cx-hlegend{width:100%;min-width:0}
+#site #page-case-qure .cx-figs--legend{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:12px 8px;align-items:start}
+#site #page-case-qure .cx-figs--legend figcaption{text-align:left}
+#site #page-case-qure .cx-figs--legend .hc-vbar{width:100% !important;align-self:start}
+#page-case-qure .qu-duo-item:first-child .cz-video{width:80%;margin:0 auto}
+/* 台中轉運站：左大右二；採光兩張並排 */
+#site #page-case-taichung .pg-grid2{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px;align-items:center}
+#page-case-taichung .pg-grid2 .pg-stack{gap:8px}
+#site #page-case-taichung .cx-figs{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px}
+#site #page-case-taichung .cx-figs{align-items:start}
+#page-case-taichung .cx-figs .pg-figfoot{align-items:flex-start;align-content:flex-start;gap:4px !important}
+#page-case-taichung .cx-figs .cx-hlegend{width:100%;min-width:0}
+/* 中教大：夏、冬並排；日照三張改為左圖右文 */
+#site .nt-seasons{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px}
+#site .nt-season{gap:8px}
+#site .nt-season > div{grid-template-columns:54px minmax(0,1fr);gap:8px}
+#site .nt-season > div > div{gap:4px}
+#site .nt-season .rw-shade-tag{padding:1px 5px;white-space:nowrap}
+#site .nt-season p{line-height:17px}
+#site .nt-sun figure,#site #page-case-factory .hw-trio:not(.fa-duo) figure{display:grid;grid-template-columns:46% minmax(0,1fr);gap:2px 12px;align-items:start}
+#site .nt-sun figure{grid-template-rows:auto auto 1fr}
+#site #page-case-factory .hw-trio:not(.fa-duo) figure{grid-template-rows:auto 1fr}
+#site .nt-sun figure > img{grid-row:1 / span 3;margin:0}
+#site #page-case-factory .hw-trio:not(.fa-duo) figure > :is(img,video){grid-row:1 / span 2;margin:0}
+#site :is(.nt-sun,#page-case-factory .hw-trio:not(.fa-duo)){row-gap:12px}
+/* 單張、接近正方形的大圖 */
+#page-case-penghu .rw-feature-fig > img[src*="penghu-site-wind"]{width:80%;margin:0 auto}
 /* 圖上點位（2026-12-31 使用者指定縮小）：小圓點加細白邊；只在數值後面墊一小塊白底，和圓點分開，不遮住點位周圍 */
 #site .rw-mark{padding:0 3px 0 0;gap:6px;background:linear-gradient(rgba(255,255,255,.88) 0 0) right center/calc(100% - 11px) 100% no-repeat;box-shadow:none;border-radius:2px;font-size:10px;line-height:12px;letter-spacing:-.03em;transform:translate(-4px,-50%)}
 #site .rw-mark i{flex:none;box-sizing:border-box;width:8px;height:8px;border:1.5px solid #ffffff;box-shadow:0 0 0 .5px rgba(18,39,41,.6)}
@@ -6595,7 +6644,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   // 圖說裡的「左、右」：手機上圖片改成上下排列時，文字跟著改
   var narrow = window.matchMedia("(max-width:760px), (max-height:500px) and (pointer:coarse)");
   var words = [
-    ["左：基地周邊風速（離地 1.5 m）；右上：地面層；右下：2 樓平台", "上：基地周邊風速（離地 1.5 m）；中：地面層；下：2 樓平台"],
     ["基地周邊（左）與場館地面層（右）", "基地周邊（上）與場館地面層（下）"],
     ["右圖是同一個座位", "下圖是同一個座位"]
   ], swaps = [];
@@ -6615,15 +6663,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     if (el.closest("svg,.lc-policy tbody")) return;
     Array.prototype.forEach.call(el.childNodes, function (node) {
       if (node.nodeType !== 3) return;
-      var joined = node.data.replace(/([A-Za-z0-9.°%)）])( ?)([–～~\-：])( ?)(?=[A-Za-z0-9.(（])/g, function (all, a, s1, mark, s2, at) {
-        if (mark === "：" && !(/\d/.test(a) && /\d/.test(node.data[at + all.length] || ""))) return all;
+      var earlier = swaps.filter(function (s) { return s[0] === node; })[0], source = earlier ? earlier[2] : node.data;
+      var joined = source.replace(/([A-Za-z0-9.°%)）])( ?)([–～~\-：])( ?)(?=[A-Za-z0-9.(（])/g, function (all, a, s1, mark, s2, at) {
+        if (mark === "：" && !(/\d/.test(a) && /\d/.test(source[at + all.length] || ""))) return all;
         return a + "\u2060" + (s1 && "\u00a0") + mark + "\u2060" + (s2 && "\u00a0");
       });
       joined = joined.replace(/([\u4e00-\u9fff])(?=／)/g, "$1\u2060");   // 「／」不放在行首
       joined = joined.replace(/([「『（《〈])(?!\u2060)/g, "$1\u2060");   // 上引號、上括號不留在行尾（iPhone 會）
       // 最後只剩兩三個字時，不在前面的標點換行（例：「原因：漏水。」）
       if (node === el.lastChild) joined = joined.replace(/([，、：；])(?=[\u4e00-\u9fff]{1,3}[。！？]?$)/, "$1\u2060");
-      if (joined !== node.data) swaps.push([node, node.data, joined]);
+      if (earlier) earlier[2] = joined;
+      else if (joined !== node.data) swaps.push([node, node.data, joined]);
     });
   });
   function swapWords() { swaps.forEach(function (s) { s[0].data = narrow.matches ? s[2] : s[1]; }); }
@@ -6631,7 +6681,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   // 圖說寫「左…右…」的兩張照片：手機上維持並排
   each(".page figure", function (figure) {
     var caption = figure.querySelector("figcaption");
-    if (!caption || !/左：施工中|左為施工中|硬鋪面（左）/.test(caption.textContent)) return;
+    if (!caption || !/左：施工中|左為施工中|硬鋪面（左）/.test(caption.textContent.replace(/\u2060/g, ""))) return;
     var images = figure.querySelectorAll("img");
     if (images.length !== 2) return;
     var box = images[0].parentNode;
